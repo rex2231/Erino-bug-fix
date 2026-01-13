@@ -9,7 +9,7 @@ import TaskDetailsDialog from '@/components/TaskDetailsDialog';
 
 interface Props {
   tasks: DerivedTask[];
-  onAdd: (payload: Omit<Task, 'id'>) => void;
+  onAdd: (payload: Omit<Task, 'id' | 'createdAt'> & { createdAt?: string }) => void;
   onUpdate: (id: string, patch: Partial<Task>) => void;
   onDelete: (id: string) => void;
 }
@@ -30,12 +30,12 @@ export default function TaskTable({ tasks, onAdd, onUpdate, onDelete }: Props) {
     setOpenForm(true);
   };
 
-  const handleSubmit = (value: Omit<Task, 'id'> & { id?: string }) => {
+  const handleSubmit = (value: Omit<Task, 'id' | 'createdAt'> & { id?: string; createdAt?: string }) => {
     if (value.id) {
       const { id, ...rest } = value as Task;
       onUpdate(id, rest);
     } else {
-      onAdd(value as Omit<Task, 'id'>);
+      onAdd(value as Omit<Task, 'id' | 'createdAt'> & { createdAt?: string });
     }
   };
 
@@ -85,25 +85,12 @@ export default function TaskTable({ tasks, onAdd, onUpdate, onDelete }: Props) {
                   <TableCell align="right">
                     <Stack direction="row" spacing={1} justifyContent="flex-end">
                       <Tooltip title="Edit">
-                        <IconButton
-                          onClick={e => {
-                            e.stopPropagation(); // prevent row click from opening details
-                            handleEditClick(t);
-                          }}
-                          size="small"
-                        >
+                        <IconButton onClick={() => handleEditClick(t)} size="small">
                           <EditIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Delete">
-                        <IconButton
-                          onClick={e => {
-                            e.stopPropagation(); // prevent row click from opening details
-                            onDelete(t.id);
-                          }}
-                          size="small"
-                          color="error"
-                        >
+                        <IconButton onClick={() => onDelete(t.id)} size="small" color="error">
                           <DeleteIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>

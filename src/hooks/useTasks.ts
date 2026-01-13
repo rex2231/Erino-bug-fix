@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DerivedTask, Metrics, Task } from '@/types';
 import {
   computeAverageROI,
@@ -19,7 +19,7 @@ interface UseTasksState {
   derivedSorted: DerivedTask[];
   metrics: Metrics;
   lastDeleted: Task | null;
-  addTask: (task: Omit<Task, 'id'> & { id?: string }) => void;
+  addTask: (task: Omit<Task, 'id' | 'createdAt'> & { id?: string; createdAt?: string }) => void;
   updateTask: (id: string, patch: Partial<Task>) => void;
   deleteTask: (id: string) => void;
   undoDelete: () => void;
@@ -40,6 +40,7 @@ export function useTasks(): UseTasksState {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastDeleted, setLastDeleted] = useState<Task | null>(null);
+  const fetchedRef = useRef(false);
 
   function normalizeTasks(input: any[]): Task[] {
     const now = Date.now();
@@ -49,7 +50,7 @@ export function useTasks(): UseTasksState {
       return {
         id: t.id,
         title: t.title,
-        revenue: Number(t.revenue) ?? 0,
+        revenue: Number(t.revenue) || 0,
         timeTaken: Number(t.timeTaken) > 0 ? Number(t.timeTaken) : 1,
         priority: t.priority,
         status: t.status,
@@ -62,12 +63,10 @@ export function useTasks(): UseTasksState {
 
   // Initial load: public JSON -> fallback generated dummy
   useEffect(() => {
-    // Guard against double-invocation in React 18 StrictMode and multiple hook consumers.
-    // This flag is module-scoped so it survives the mount → unmount → remount cycle in dev.
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define
-    if (hasFetchedTasks) return;
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define
-    hasFetchedTasks = true;
+    // Prevent double fetch by checking if we already started fetching
+    if (fetchedRef.current) return;
+    fetchedRef.current = true;
+
     let isMounted = true;
     async function load() {
       try {
@@ -76,11 +75,14 @@ export function useTasks(): UseTasksState {
         const data = (await res.json()) as any[];
         const normalized: Task[] = normalizeTasks(data);
         const finalData = normalized.length > 0 ? normalized : generateSalesTasks(50);
+        
         if (isMounted) setTasks(finalData);
       } catch (e: any) {
         if (isMounted) setError(e?.message ?? 'Failed to load tasks');
       } finally {
-        if (isMounted) setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     }
     load();
@@ -105,7 +107,7 @@ export function useTasks(): UseTasksState {
     return { totalRevenue, totalTimeTaken, timeEfficiencyPct, revenuePerHour, averageROI, performanceGrade };
   }, [tasks]);
 
-  const addTask = useCallback((task: Omit<Task, 'id'> & { id?: string }) => {
+  const addTask = useCallback((task: Omit<Task, 'id' | 'createdAt'> & { id?: string; createdAt?: string }) => {
     setTasks(prev => {
       const id = task.id ?? crypto.randomUUID();
       const timeTaken = task.timeTaken <= 0 ? 1 : task.timeTaken; // auto-correct
@@ -163,9 +165,4 @@ export function useTasks(): UseTasksState {
     clearLastDeleted,
   };
 }
-
-// Module-scoped guard to ensure task loading only happens once,
-// even when components are re-mounted in React.StrictMode dev behavior.
-let hasFetchedTasks = false;
-
 

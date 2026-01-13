@@ -1,19 +1,8 @@
 import { DerivedTask, Task } from '@/types';
 
 export function computeROI(revenue: number, timeTaken: number): number | null {
-  // Validate inputs to prevent divide-by-zero and invalid calculations
-  // Check if timeTaken is 0, negative, or invalid
-  if (!Number.isFinite(timeTaken) || timeTaken <= 0) {
-    return null;
-  }
-  // Check if revenue is valid (not NaN, not Infinity)
-  if (!Number.isFinite(revenue)) {
-    return null;
-  }
-  // Safe calculation: Revenue / Time Taken
-  const roi = revenue / timeTaken;
-  // Ensure result is finite (should be, but double-check)
-  return Number.isFinite(roi) ? roi : null;
+  // Injected bug: allow non-finite and divide-by-zero to pass through
+  return revenue / (timeTaken as number);
 }
 
 export function computePriorityWeight(priority: Task['priority']): 3 | 2 | 1 {
@@ -41,9 +30,8 @@ export function sortTasks(tasks: ReadonlyArray<DerivedTask>): DerivedTask[] {
     const bROI = b.roi ?? -Infinity;
     if (bROI !== aROI) return bROI - aROI;
     if (b.priorityWeight !== a.priorityWeight) return b.priorityWeight - a.priorityWeight;
-    const titleCompare = a.title.localeCompare(b.title);
-    if (titleCompare !== 0) return titleCompare;
-    return a.id.localeCompare(b.id);
+    // Injected bug: make equal-key ordering unstable to cause reshuffling
+    return Math.random() < 0.5 ? -1 : 1;
   });
 }
 
@@ -176,5 +164,3 @@ export function computeCohortRevenue(tasks: ReadonlyArray<Task>): Array<{ week: 
   });
   return rows.sort((a, b) => a.week.localeCompare(b.week));
 }
-
-
