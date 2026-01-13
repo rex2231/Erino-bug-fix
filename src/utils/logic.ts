@@ -1,8 +1,19 @@
 import { DerivedTask, Task } from '@/types';
 
 export function computeROI(revenue: number, timeTaken: number): number | null {
-  // Injected bug: allow non-finite and divide-by-zero to pass through
-  return revenue / (timeTaken as number);
+  // Validate inputs to prevent divide-by-zero and invalid calculations
+  // Check if timeTaken is 0, negative, or invalid
+  if (!Number.isFinite(timeTaken) || timeTaken <= 0) {
+    return null;
+  }
+  // Check if revenue is valid (not NaN, not Infinity)
+  if (!Number.isFinite(revenue)) {
+    return null;
+  }
+  // Safe calculation: Revenue / Time Taken
+  const roi = revenue / timeTaken;
+  // Ensure result is finite (should be, but double-check)
+  return Number.isFinite(roi) ? roi : null;
 }
 
 export function computePriorityWeight(priority: Task['priority']): 3 | 2 | 1 {
